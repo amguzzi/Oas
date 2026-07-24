@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-<title>OAS NINJA</title>
+<title>OAS WARRIOR</title>
 <meta name="description" content="They made your mouth itch. Now they answer for it." />
 <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔪</text></svg>" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -17,10 +17,13 @@
 <section id="screen-title" class="screen active">
   <div class="title-wrap">
     <div class="title-emoji" aria-hidden="true">🍑🔪🍒</div>
-    <h1 class="mega-title">OAS<br>NINJA</h1>
+    <h1 class="mega-title">OAS<br>WARRIOR</h1>
     <p class="subtitle">They made your mouth itch.<br>Now they answer for it.</p>
     <button id="btn-begin" class="btn-primary">Begin</button>
     <p id="title-highscore" class="highscore-line" hidden></p>
+    <footer class="title-footer">
+      <button id="btn-title-board" class="btn-link">See the Hall of Grievances →</button>
+    </footer>
   </div>
 </section>
 
@@ -35,6 +38,11 @@
       <input id="custom-name" type="text" maxlength="24" placeholder="Another betrayer? Name it." aria-label="Custom trigger food name" />
       <input id="custom-emoji" type="text" maxlength="4" placeholder="🍽️" aria-label="Emoji for custom food" />
       <button id="btn-add-custom" class="btn-small" type="button">Add</button>
+    </div>
+
+    <div class="name-row">
+      <label for="player-name">Sign your vengeance:</label>
+      <input id="player-name" type="text" maxlength="18" placeholder="Anonymous Sufferer" autocomplete="nickname" />
     </div>
 
     <button id="btn-avenge" class="btn-primary" disabled>Avenge me</button>
@@ -65,10 +73,27 @@
     <p id="over-tally" class="over-tally"></p>
     <p class="over-eulogy">You did everything you could.<br>It was enough. You were enough.</p>
     <p id="over-newbest" class="over-newbest" hidden>NEW HIGH SCORE. HISTORY WILL REMEMBER.</p>
+    <p id="over-rank" class="over-rank"></p>
     <div class="over-buttons">
       <button id="btn-share" class="btn-primary">Share my vengeance</button>
+      <button id="btn-board" class="btn-secondary">View leaderboard</button>
       <button id="btn-again" class="btn-secondary">Avenge me again</button>
       <button id="btn-repick" class="btn-secondary">New grievances</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== LEADERBOARD ===== -->
+<section id="screen-board" class="screen">
+  <div class="board-wrap">
+    <p class="over-kicker">THE HALL OF GRIEVANCES</p>
+    <h2 class="mega-title small">Those who<br>were seen</h2>
+    <p id="board-scope" class="board-scope"></p>
+    <ol id="board-list" class="board-list"></ol>
+    <p id="board-empty" class="over-tally" hidden>No one has been avenged yet. Be the first.</p>
+    <div class="over-buttons">
+      <button id="btn-board-back" class="btn-secondary">Back</button>
+      <button id="btn-board-again" class="btn-primary">Avenge me again</button>
     </div>
   </div>
 </section>

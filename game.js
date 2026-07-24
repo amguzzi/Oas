@@ -1,4 +1,4 @@
-/* ===== OAS NINJA =====
+/* ===== OAS WARRIOR =====
    They made your mouth itch. Now they answer for it. */
 
 "use strict";
@@ -12,7 +12,7 @@ const TRIGGER_CHIPS = [
   { id: "apple",      label: "apple",      emoji: "🍎", group: GROUPS.BIRCH },
   { id: "cherry",     label: "cherry",     emoji: "🍒", group: GROUPS.BIRCH },
   { id: "peach",      label: "peach",      emoji: "🍑", group: GROUPS.BIRCH },
-  { id: "plum",       label: "plum",       emoji: "🟣", group: GROUPS.BIRCH },
+  { id: "plum",       label: "plum",       emoji: "@plum", group: GROUPS.BIRCH },
   { id: "pear",       label: "pear",       emoji: "🍐", group: GROUPS.BIRCH },
   { id: "melon",      label: "melon",      emoji: "🍈", group: GROUPS.RAGWEED },
   { id: "watermelon", label: "watermelon", emoji: "🍉", group: GROUPS.RAGWEED },
@@ -22,11 +22,12 @@ const TRIGGER_CHIPS = [
   { id: "carrot",     label: "carrot",     emoji: "🥕", group: GROUPS.BIRCH },
   { id: "celery",     label: "celery",     emoji: "🥬", group: GROUPS.BIRCH },
   { id: "tomato",     label: "tomato",     emoji: "🍅", group: GROUPS.GRASS_LATEX },
-  { id: "almond",     label: "almond",     emoji: "🌰", group: GROUPS.BIRCH },
+  { id: "almond",     label: "almond",     emoji: "@almond", group: GROUPS.BIRCH },
   { id: "hazelnut",   label: "hazelnut",   emoji: "🌰", group: GROUPS.BIRCH },
+  { id: "walnut",     label: "walnut",     emoji: "@walnut", group: GROUPS.BIRCH },
   { id: "avocado",    label: "avocado",    emoji: "🥑", group: GROUPS.GRASS_LATEX },
   { id: "orange",     label: "orange",     emoji: "🍊", group: GROUPS.GRASS_LATEX },
-  { id: "persimmon",  label: "persimmon",  emoji: "🟠", group: GROUPS.BIRCH },
+  { id: "persimmon",  label: "persimmon",  emoji: "@persimmon", group: GROUPS.BIRCH },
 ];
 
 // Heat denatures OAS proteins: the cooked counterpart is the innocent one.
@@ -46,14 +47,36 @@ const SAFE_MAP = {
   tomato:     { label: "tomato sauce",     emoji: "🥫" },
   almond:     { label: "roasted almonds",  emoji: "🥜" },
   hazelnut:   { label: "hazelnut spread",  emoji: "🍫" },
+  walnut:     { label: "candied walnuts",  emoji: "🍬" },
   avocado:    { label: "avocado tempura",  emoji: "🍤" },
   orange:     { label: "marmalade",        emoji: "🫙" },
   persimmon:  { label: "persimmon pudding", emoji: "🍮" },
 };
 const SAFE_FALLBACK = (label) => ({ label: "cooked " + label, emoji: "🍲" });
 
-const SLICE_LINES = ["SEEN.", "HEARD.", "AVENGED.", "You have been so brave."];
-const SAFE_HIT_LINES = ["That one never hurt you.", "The applesauce was innocent."];
+const SLICE_LINES = [
+  "SEEN.",
+  "HEARD.",
+  "AVENGED.",
+  "WITNESSED.",
+  "VALIDATED.",
+  "You have been so brave.",
+  "Alone no more.",
+  "Stronger together.",
+  "Raw fruit is scary.",
+  "It was never just an itchy mouth.",
+  "The tingling ends tonight.",
+  "Cross-react with THIS.",
+  "Your suffering was real.",
+];
+// {food} is replaced with the label of the innocent you just struck down
+const SAFE_HIT_LINES = [
+  "That one never hurt you.",
+  "The {food} was innocent.",
+  "The {food} did nothing wrong.",
+  "Cooked. Denatured. Harmless. Slain.",
+  "It came in peace.",
+];
 const MISS_LINE = "It got away with it. As they always do.";
 
 const ARCHETYPES = {
@@ -63,8 +86,12 @@ const ARCHETYPES = {
   [GROUPS.OTHER]: "The Uncharted Betrayal",
 };
 
-const LS_TRIGGERS = "oasNinjaTriggers";
-const LS_HIGHSCORE = "oasNinjaHighScore";
+const LS_TRIGGERS = "oasWarriorTriggers";
+const LS_HIGHSCORE = "oasWarriorHighScore";
+const LS_NAME = "oasWarriorName";
+const LS_BOARD = "oasWarriorBoard";
+const BOARD_MAX = 50;
+const DEFAULT_NAME = "Anonymous Sufferer";
 
 const REDUCED_MOTION = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -74,6 +101,29 @@ const $ = (sel) => document.querySelector(sel);
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+
+// shuffle-bag: cycles the whole array in random order before any line repeats
+const bags = new WeakMap();
+function bagPick(arr) {
+  let state = bags.get(arr);
+  if (!state) {
+    state = { bag: [], last: null };
+    bags.set(arr, state);
+  }
+  if (!state.bag.length) {
+    state.bag = [...arr];
+    for (let i = state.bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [state.bag[i], state.bag[j]] = [state.bag[j], state.bag[i]];
+    }
+    // don't let a fresh bag open with the line we just showed
+    if (state.bag.length > 1 && state.bag[state.bag.length - 1] === state.last) {
+      [state.bag[0], state.bag[state.bag.length - 1]] = [state.bag[state.bag.length - 1], state.bag[0]];
+    }
+  }
+  state.last = state.bag.pop();
+  return state.last;
+}
 
 function lsGet(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -96,6 +146,7 @@ const screens = {
   picker: $("#screen-picker"),
   play: $("#screen-play"),
   over: $("#screen-over"),
+  board: $("#screen-board"),
 };
 function showScreen(name) {
   for (const [k, el] of Object.entries(screens)) el.classList.toggle("active", k === name);
@@ -117,7 +168,15 @@ function makeChip(food, removable) {
   btn.type = "button";
   btn.className = "chip";
   btn.setAttribute("aria-pressed", selected.has(food.id) ? "true" : "false");
-  btn.textContent = `${food.emoji} ${food.label}`;
+  if (food.emoji.startsWith("@")) {
+    const img = document.createElement("img");
+    img.className = "chip-art";
+    img.alt = "";
+    img.src = sprite(food.emoji).toDataURL();
+    btn.append(img, ` ${food.label}`);
+  } else {
+    btn.textContent = `${food.emoji} ${food.label}`;
+  }
   if (removable) {
     const x = document.createElement("span");
     x.className = "chip-x";
@@ -189,18 +248,179 @@ function persistTriggers() {
 /* ---------- emoji sprites ---------- */
 
 const SPRITE_SIZE = 128;
+
+/* Hand-drawn art for foods Unicode failed: keys start with "@".
+   Each drawer paints onto a 128x128 context, fruit centered around (64, 70). */
+
+function fruitShine(g, x, y, rx, ry, alpha = 0.4) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(-0.5);
+  const grad = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+  grad.addColorStop(0, `rgba(255,255,255,${alpha})`);
+  grad.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = grad;
+  g.beginPath();
+  g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
+  g.fill();
+  g.restore();
+}
+
+const CUSTOM_SPRITES = {
+  "@plum"(g) {
+    // stem + leaf
+    g.strokeStyle = "#5b3a1e";
+    g.lineWidth = 6;
+    g.lineCap = "round";
+    g.beginPath();
+    g.moveTo(64, 34);
+    g.quadraticCurveTo(60, 22, 52, 16);
+    g.stroke();
+    g.fillStyle = "#4e8f2f";
+    g.beginPath();
+    g.ellipse(78, 22, 16, 8, 0.45, 0, Math.PI * 2);
+    g.fill();
+    // body
+    const body = g.createRadialGradient(48, 52, 8, 64, 72, 52);
+    body.addColorStop(0, "#b06ae0");
+    body.addColorStop(0.55, "#7d3bbd");
+    body.addColorStop(1, "#4d1f85");
+    g.fillStyle = body;
+    g.beginPath();
+    g.ellipse(64, 72, 45, 43, 0, 0, Math.PI * 2);
+    g.fill();
+    // cleft
+    g.strokeStyle = "rgba(45,15,80,0.55)";
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(64, 31);
+    g.quadraticCurveTo(52, 60, 60, 113);
+    g.stroke();
+    fruitShine(g, 46, 52, 20, 12);
+  },
+
+  "@persimmon"(g) {
+    // squat body with faint lobes
+    const body = g.createRadialGradient(50, 58, 8, 64, 76, 52);
+    body.addColorStop(0, "#ffbd5c");
+    body.addColorStop(0.55, "#f0821e");
+    body.addColorStop(1, "#c05a0a");
+    g.fillStyle = body;
+    g.beginPath();
+    g.ellipse(64, 76, 47, 39, 0, 0, Math.PI * 2);
+    g.fill();
+    g.strokeStyle = "rgba(160,70,5,0.16)";
+    g.lineWidth = 2.5;
+    for (const dx of [-20, 20]) {
+      g.beginPath();
+      g.moveTo(64 + dx, 44);
+      g.quadraticCurveTo(64 + dx * 1.3, 76, 64 + dx, 110);
+      g.stroke();
+    }
+    fruitShine(g, 46, 58, 20, 12);
+    // four-pointed calyx + stem nub
+    g.fillStyle = "#4a7c2f";
+    g.strokeStyle = "#33591d";
+    g.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2 + Math.PI / 4;
+      g.save();
+      g.translate(64, 40);
+      g.rotate(a);
+      g.beginPath();
+      g.moveTo(0, 0);
+      g.quadraticCurveTo(8, 3, 17, 0);
+      g.quadraticCurveTo(8, -5, 0, -3);
+      g.closePath();
+      g.fill();
+      g.stroke();
+      g.restore();
+    }
+    g.fillStyle = "#5b3a1e";
+    g.beginPath();
+    g.arc(64, 38, 5, 0, Math.PI * 2);
+    g.fill();
+  },
+
+  "@almond"(g) {
+    // teardrop shell, pointed tip up
+    const body = g.createRadialGradient(52, 60, 8, 64, 74, 55);
+    body.addColorStop(0, "#e0b077");
+    body.addColorStop(0.55, "#c08a45");
+    body.addColorStop(1, "#8f5a25");
+    g.fillStyle = body;
+    g.beginPath();
+    g.moveTo(64, 22);
+    g.bezierCurveTo(90, 46, 100, 74, 92, 96);
+    g.bezierCurveTo(84, 116, 44, 116, 36, 96);
+    g.bezierCurveTo(28, 74, 38, 46, 64, 22);
+    g.closePath();
+    g.fill();
+    // pitted texture
+    g.fillStyle = "rgba(110,65,20,0.45)";
+    for (const [px, py, pr] of [[56, 58, 2.5], [74, 66, 2], [62, 82, 2.5], [78, 88, 2], [48, 78, 2], [66, 48, 1.8], [54, 98, 2]]) {
+      g.beginPath();
+      g.ellipse(px, py, pr * 1.6, pr, 0.6, 0, Math.PI * 2);
+      g.fill();
+    }
+    fruitShine(g, 50, 52, 16, 9, 0.3);
+  },
+
+  "@walnut"(g) {
+    // shell with seam and wavy ridges
+    const body = g.createRadialGradient(50, 54, 8, 64, 72, 52);
+    body.addColorStop(0, "#c99a5f");
+    body.addColorStop(0.55, "#9a6c3a");
+    body.addColorStop(1, "#6b4520");
+    g.fillStyle = body;
+    g.beginPath();
+    g.moveTo(64, 24);
+    g.bezierCurveTo(96, 26, 108, 60, 100, 88);
+    g.bezierCurveTo(92, 112, 36, 112, 28, 88);
+    g.bezierCurveTo(20, 60, 32, 26, 64, 24);
+    g.closePath();
+    g.fill();
+    // central seam
+    g.strokeStyle = "rgba(70,40,12,0.7)";
+    g.lineWidth = 4;
+    g.beginPath();
+    g.moveTo(64, 24);
+    g.lineTo(64, 110);
+    g.stroke();
+    // brain-wrinkle ridges
+    g.lineWidth = 3;
+    g.strokeStyle = "rgba(70,40,12,0.45)";
+    for (const s of [-1, 1]) {
+      g.beginPath();
+      g.moveTo(64 + s * 8, 34);
+      g.quadraticCurveTo(64 + s * 30, 48, 64 + s * 16, 66);
+      g.quadraticCurveTo(64 + s * 4, 80, 64 + s * 22, 100);
+      g.stroke();
+      g.beginPath();
+      g.moveTo(64 + s * 26, 40);
+      g.quadraticCurveTo(64 + s * 40, 62, 64 + s * 30, 88);
+      g.stroke();
+    }
+    fruitShine(g, 48, 48, 16, 10, 0.25);
+  },
+};
+
 const spriteCache = new Map();
-function sprite(emoji) {
-  let c = spriteCache.get(emoji);
+function sprite(key) {
+  let c = spriteCache.get(key);
   if (!c) {
     c = document.createElement("canvas");
     c.width = c.height = SPRITE_SIZE;
     const g = c.getContext("2d");
-    g.font = `${SPRITE_SIZE * 0.8}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
-    g.textAlign = "center";
-    g.textBaseline = "middle";
-    g.fillText(emoji, SPRITE_SIZE / 2, SPRITE_SIZE / 2 + SPRITE_SIZE * 0.05);
-    spriteCache.set(emoji, c);
+    if (CUSTOM_SPRITES[key]) {
+      CUSTOM_SPRITES[key](g);
+    } else {
+      g.font = `${SPRITE_SIZE * 0.8}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(key, SPRITE_SIZE / 2, SPRITE_SIZE / 2 + SPRITE_SIZE * 0.05);
+    }
+    spriteCache.set(key, c);
   }
   return c;
 }
@@ -326,14 +546,14 @@ function handleSlice(food, dirX, dirY) {
     // the innocent, struck down
     loseLife();
     game.flash = 0.5;
-    addFloat(food.x, food.y, pick(SAFE_HIT_LINES), "#ff5470", 18, 2.2);
+    addFloat(food.x, food.y, bagPick(SAFE_HIT_LINES).replace("{food}", food.label), "#ff5470", 18, 2.2);
   } else {
     game.totalSliced++;
     game.sliceTally.set(food.triggerId, (game.sliceTally.get(food.triggerId) || 0) + 1);
     game.score += 10;
     addFloat(food.x, food.y - food.r, "+10", "#c8f542", 22, 0.9);
     if (Math.random() < 0.45) {
-      addFloat(food.x + rand(-30, 30), food.y - food.r - 34, pick(SLICE_LINES), "#f2eaf7", 17, 1.4);
+      addFloat(food.x + rand(-30, 30), food.y - food.r - 34, bagPick(SLICE_LINES), "#f2eaf7", 17, 1.4);
     }
     // combo bookkeeping: resolved when the window closes
     game.combo.count++;
@@ -439,7 +659,8 @@ canvas.addEventListener("pointercancel", endStroke);
 
 function updateHud() {
   $("#hud-score").textContent = game.score;
-  $("#hud-lives").textContent = "❤️".repeat(Math.max(0, game.lives)) + "🖤".repeat(3 - Math.max(0, game.lives));
+  const shown = clamp(game.lives, 0, 3);
+  $("#hud-lives").textContent = "❤️".repeat(shown) + "🖤".repeat(3 - shown);
 }
 
 /* ----- main loop ----- */
@@ -646,6 +867,119 @@ function render() {
   }
 }
 
+/* ---------- leaderboard ---------- */
+
+let lastEntryId = null;   // device-board id of this run's entry
+let lastGlobalId = null;  // server id of this run's entry
+
+// Global leaderboard backend (Supabase). Leave url/key blank to stay device-only —
+// everything falls back to the localStorage board automatically.
+const BOARD_API = {
+  url: "https://fbbfnvumzqygnpxxuijq.supabase.co",
+  key: "sb_publishable_5l9d-Hj00rhEKzX8HwDkoA_kQ9dsMUT",
+};
+const boardApiReady = () => Boolean(BOARD_API.url && BOARD_API.key);
+
+async function boardFetch(path, opts = {}) {
+  const res = await fetch(`${BOARD_API.url}/rest/v1/${path}`, {
+    signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
+    ...opts,
+    headers: {
+      apikey: BOARD_API.key,
+      Authorization: `Bearer ${BOARD_API.key}`,
+      "Content-Type": "application/json",
+      ...(opts.headers || {}),
+    },
+  });
+  if (!res.ok) throw new Error(`board api ${res.status}`);
+  return res;
+}
+
+async function submitGlobal(entry) {
+  const res = await boardFetch("oas_scores", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({
+      name: entry.name,
+      score: entry.score,
+      combo: entry.combo,
+      archetype: entry.archetype,
+    }),
+  });
+  const [row] = await res.json();
+  lastGlobalId = row.id;
+  // worldwide rank = how many outscored you, plus one
+  const count = await boardFetch(`oas_scores?score=gt.${entry.score}&select=id&limit=1`, {
+    headers: { Prefer: "count=exact" },
+  });
+  const total = (count.headers.get("content-range") || "").split("/")[1];
+  return total ? parseInt(total, 10) + 1 : null;
+}
+
+function playerName() {
+  return ($("#player-name").value.trim() || DEFAULT_NAME).slice(0, 18);
+}
+
+function loadBoard() {
+  try {
+    const board = JSON.parse(lsGet(LS_BOARD) || "[]");
+    return Array.isArray(board) ? board : [];
+  } catch { return []; }
+}
+
+function recordScore(entry) {
+  const board = loadBoard();
+  entry.id = String(Date.now()) + Math.random().toString(36).slice(2, 7);
+  lastEntryId = entry.id;
+  board.push(entry);
+  board.sort((a, b) => b.score - a.score);
+  board.length = Math.min(board.length, BOARD_MAX);
+  lsSet(LS_BOARD, JSON.stringify(board));
+  const rank = board.findIndex((e) => e.id === entry.id);
+  return rank < 0 ? null : rank + 1; // fell off the bottom of a full board
+}
+
+function paintBoard(entries, highlightId, scope) {
+  const list = $("#board-list");
+  list.innerHTML = "";
+  $("#board-empty").hidden = entries.length > 0;
+  $("#board-scope").textContent =
+    scope === "global" ? "Witnessed worldwide." : "Witnessed on this device only.";
+  entries.forEach((e, i) => {
+    const li = document.createElement("li");
+    if (highlightId && e.id === highlightId) li.className = "me";
+    const rank = document.createElement("span");
+    rank.className = "rank";
+    rank.textContent = i + 1;
+    const who = document.createElement("div");
+    who.className = "who";
+    const name = document.createElement("b");
+    name.textContent = e.name;
+    const sub = document.createElement("span");
+    sub.textContent = `${e.archetype} · ${e.combo}x combo`;
+    who.append(name, sub);
+    const pts = document.createElement("span");
+    pts.className = "pts";
+    pts.textContent = e.score;
+    li.append(rank, who, pts);
+    list.appendChild(li);
+  });
+}
+
+async function renderBoard() {
+  if (boardApiReady()) {
+    $("#board-scope").textContent = "Summoning the wronged…";
+    try {
+      const res = await boardFetch(
+        `oas_scores?select=id,name,score,combo,archetype&order=score.desc,created_at.asc&limit=${BOARD_MAX}`
+      );
+      paintBoard(await res.json(), lastGlobalId, "global");
+      return;
+    } catch { /* backend unreachable: the device remembers */ }
+  }
+  paintBoard(loadBoard(), lastEntryId, "device");
+}
+
 /* ---------- game over & sharing ---------- */
 
 function archetypeTitle() {
@@ -689,11 +1023,38 @@ function endGame() {
   $("#over-newbest").hidden = !isBest;
   const shareBtn = $("#btn-share");
   shareBtn.textContent = "Share my vengeance";
+
+  const entry = {
+    name: playerName(),
+    score: game.score,
+    combo: game.maxCombo,
+    archetype: archetypeTitle(),
+    at: new Date().toISOString(),
+  };
+  const localRank = recordScore(entry);
+  const localText = localRank
+    ? `${entry.name} enters the Hall of Grievances at <b>#${localRank}</b> on this device.`
+    : "The Hall of Grievances demands a greater vengeance.";
+  const rankEl = $("#over-rank");
+  lastGlobalId = null;
+  if (boardApiReady()) {
+    rankEl.textContent = "Recording your vengeance for the world…";
+    submitGlobal(entry)
+      .then((rank) => {
+        rankEl.innerHTML = rank
+          ? `${entry.name} enters the Hall of Grievances at <b>#${rank}</b> worldwide.`
+          : `${entry.name} has been recorded in the Hall of Grievances.`;
+      })
+      .catch(() => { rankEl.innerHTML = localText; });
+  } else {
+    rankEl.innerHTML = localText;
+  }
+
   showScreen("over");
 }
 
 function shareText() {
-  return `I sliced ${game.totalSliced} foods that DARED to make my mouth itch. OAS Ninja score: ${game.score} 🔪 Max cross-reactivity combo: ${game.maxCombo}x. I have never felt so seen. 🍑🍒`;
+  return `I sliced ${game.totalSliced} foods that DARED to make my mouth itch. OAS Warrior score: ${game.score} 🔪 Max cross-reactivity combo: ${game.maxCombo}x. I have never felt so seen. 🍑🍒`;
 }
 
 async function share() {
@@ -726,9 +1087,25 @@ $("#custom-emoji").addEventListener("keydown", (e) => { if (e.key === "Enter") a
 $("#btn-share").addEventListener("click", share);
 $("#btn-again").addEventListener("click", startGame);
 $("#btn-repick").addEventListener("click", () => showScreen("picker"));
+let boardReturnTo = "title";
+function openBoard(from) {
+  boardReturnTo = from;
+  renderBoard();
+  showScreen("board");
+}
+$("#btn-board").addEventListener("click", () => openBoard("over"));
+$("#btn-title-board").addEventListener("click", () => openBoard("title"));
+$("#btn-board-back").addEventListener("click", () => showScreen(boardReturnTo));
+$("#btn-board-again").addEventListener("click", () => {
+  // straight from the title there may be no grievances picked yet
+  if (selected.size) startGame();
+  else showScreen("picker");
+});
+$("#player-name").addEventListener("change", () => lsSet(LS_NAME, playerName()));
 
 restoreTriggers();
 buildPicker();
+$("#player-name").value = lsGet(LS_NAME) || "";
 
 const best = parseInt(lsGet(LS_HIGHSCORE) || "0", 10);
 if (best > 0) {
