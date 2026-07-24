@@ -875,13 +875,14 @@ let lastGlobalId = null;  // server id of this run's entry
 // Global leaderboard backend (Supabase). Leave url/key blank to stay device-only —
 // everything falls back to the localStorage board automatically.
 const BOARD_API = {
-  url: "",
-  key: "",
+  url: "https://fbbfnvumzqygnpxxuijq.supabase.co",
+  key: "sb_publishable_5l9d-Hj00rhEKzX8HwDkoA_kQ9dsMUT",
 };
 const boardApiReady = () => Boolean(BOARD_API.url && BOARD_API.key);
 
 async function boardFetch(path, opts = {}) {
   const res = await fetch(`${BOARD_API.url}/rest/v1/${path}`, {
+    signal: AbortSignal.timeout ? AbortSignal.timeout(8000) : undefined,
     ...opts,
     headers: {
       apikey: BOARD_API.key,
