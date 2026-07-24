@@ -103,6 +103,19 @@ button:focus-visible, input:focus-visible {
   line-height: 1.5;
 }
 .highscore-line { color: var(--lime); font-weight: 700; letter-spacing: 0.05em; }
+.title-footer { margin-top: 1.2rem; }
+.btn-link {
+  font-family: var(--sans);
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--ink-dim);
+  background: none;
+  border: none;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.btn-link:hover { color: var(--lime); }
 
 /* ===== picker ===== */
 .picker-wrap {

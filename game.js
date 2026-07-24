@@ -1012,9 +1012,20 @@ $("#custom-emoji").addEventListener("keydown", (e) => { if (e.key === "Enter") a
 $("#btn-share").addEventListener("click", share);
 $("#btn-again").addEventListener("click", startGame);
 $("#btn-repick").addEventListener("click", () => showScreen("picker"));
-$("#btn-board").addEventListener("click", () => { renderBoard(); showScreen("board"); });
-$("#btn-board-back").addEventListener("click", () => showScreen("over"));
-$("#btn-board-again").addEventListener("click", startGame);
+let boardReturnTo = "title";
+function openBoard(from) {
+  boardReturnTo = from;
+  renderBoard();
+  showScreen("board");
+}
+$("#btn-board").addEventListener("click", () => openBoard("over"));
+$("#btn-title-board").addEventListener("click", () => openBoard("title"));
+$("#btn-board-back").addEventListener("click", () => showScreen(boardReturnTo));
+$("#btn-board-again").addEventListener("click", () => {
+  // straight from the title there may be no grievances picked yet
+  if (selected.size) startGame();
+  else showScreen("picker");
+});
 $("#player-name").addEventListener("change", () => lsSet(LS_NAME, playerName()));
 
 restoreTriggers();
