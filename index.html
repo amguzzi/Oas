@@ -37,6 +37,11 @@
       <button id="btn-add-custom" class="btn-small" type="button">Add</button>
     </div>
 
+    <div class="name-row">
+      <label for="player-name">Sign your vengeance:</label>
+      <input id="player-name" type="text" maxlength="18" placeholder="Anonymous Sufferer" autocomplete="nickname" />
+    </div>
+
     <button id="btn-avenge" class="btn-primary" disabled>Avenge me</button>
     <p class="picker-hint">Cooked versions never hurt you. They will appear. <strong>Do not strike the innocent.</strong></p>
   </div>
@@ -65,10 +70,26 @@
     <p id="over-tally" class="over-tally"></p>
     <p class="over-eulogy">You did everything you could.<br>It was enough. You were enough.</p>
     <p id="over-newbest" class="over-newbest" hidden>NEW HIGH SCORE. HISTORY WILL REMEMBER.</p>
+    <p id="over-rank" class="over-rank"></p>
     <div class="over-buttons">
       <button id="btn-share" class="btn-primary">Share my vengeance</button>
+      <button id="btn-board" class="btn-secondary">View leaderboard</button>
       <button id="btn-again" class="btn-secondary">Avenge me again</button>
       <button id="btn-repick" class="btn-secondary">New grievances</button>
+    </div>
+  </div>
+</section>
+
+<!-- ===== LEADERBOARD ===== -->
+<section id="screen-board" class="screen">
+  <div class="board-wrap">
+    <p class="over-kicker">THE HALL OF GRIEVANCES</p>
+    <h2 class="mega-title small">Those who<br>were seen</h2>
+    <ol id="board-list" class="board-list"></ol>
+    <p id="board-empty" class="over-tally" hidden>No one has been avenged on this device yet.</p>
+    <div class="over-buttons">
+      <button id="btn-board-back" class="btn-secondary">Back to my results</button>
+      <button id="btn-board-again" class="btn-primary">Avenge me again</button>
     </div>
   </div>
 </section>

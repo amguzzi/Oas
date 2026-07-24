@@ -149,6 +149,12 @@ button:focus-visible, input:focus-visible {
   font-weight: 700;
 }
 .chip .chip-x { margin-left: 0.4em; opacity: 0.6; }
+.chip .chip-art {
+  width: 1.15em;
+  height: 1.15em;
+  vertical-align: -0.2em;
+  filter: drop-shadow(0 1px 2px rgba(0,0,0,0.4));
+}
 
 .custom-add {
   display: flex;
@@ -180,6 +186,28 @@ button:focus-visible, input:focus-visible {
 
 .picker-hint { color: var(--ink-dim); font-size: 0.85rem; max-width: 380px; line-height: 1.5; }
 .picker-hint strong { color: var(--danger); }
+
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.name-row label { color: var(--ink-dim); font-weight: 600; font-size: 0.95rem; }
+.name-row input {
+  font-family: var(--sans);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--ink);
+  background: rgba(255, 255, 255, 0.07);
+  border: 2px solid rgba(255, 255, 255, 0.16);
+  border-radius: 10px;
+  padding: 0.55em 0.8em;
+  width: 15em;
+  max-width: 70vw;
+  text-align: center;
+}
 
 /* ===== play ===== */
 #screen-play { overflow: hidden; }
@@ -275,12 +303,70 @@ button:focus-visible, input:focus-visible {
   animation: pulse 1.2s ease infinite;
 }
 @keyframes pulse { 50% { opacity: 0.55; } }
+.over-rank { color: var(--ink-dim); font-weight: 700; letter-spacing: 0.04em; }
+.over-rank b { color: var(--lime); }
 .over-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 0.8rem;
   justify-content: center;
   margin-top: 0.5rem;
+}
+
+/* ===== leaderboard ===== */
+.board-wrap {
+  min-height: 100%;
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 3rem 1.25rem 4rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2rem;
+  text-align: center;
+}
+.board-list {
+  list-style: none;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.board-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.05);
+  border: 2px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 0.6rem 0.9rem;
+}
+.board-list li.me {
+  border-color: var(--lime);
+  background: rgba(200, 245, 66, 0.08);
+}
+.board-list .rank {
+  font-family: var(--display);
+  font-size: 1.4rem;
+  color: var(--ink-dim);
+  min-width: 2ch;
+  text-align: right;
+}
+.board-list li.me .rank { color: var(--lime); }
+.board-list .who { flex: 1; min-width: 0; }
+.board-list .who b {
+  display: block;
+  font-size: 1.05rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.board-list .who span { color: var(--ink-dim); font-size: 0.78rem; }
+.board-list .pts {
+  font-family: var(--display);
+  font-size: 1.5rem;
+  color: var(--lime);
 }
 
 @media (prefers-reduced-motion: reduce) {
