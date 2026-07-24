@@ -1,4 +1,4 @@
-# OAS NINJA 🔪🍑
+# OAS WARRIOR 🔪🍑
 
 *They made your mouth itch. Now they answer for it.*
 

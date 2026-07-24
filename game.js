@@ -1,4 +1,4 @@
-/* ===== OAS NINJA =====
+/* ===== OAS WARRIOR =====
    They made your mouth itch. Now they answer for it. */
 
 "use strict";
@@ -86,10 +86,10 @@ const ARCHETYPES = {
   [GROUPS.OTHER]: "The Uncharted Betrayal",
 };
 
-const LS_TRIGGERS = "oasNinjaTriggers";
-const LS_HIGHSCORE = "oasNinjaHighScore";
-const LS_NAME = "oasNinjaName";
-const LS_BOARD = "oasNinjaBoard";
+const LS_TRIGGERS = "oasWarriorTriggers";
+const LS_HIGHSCORE = "oasWarriorHighScore";
+const LS_NAME = "oasWarriorName";
+const LS_BOARD = "oasWarriorBoard";
 const BOARD_MAX = 50;
 const DEFAULT_NAME = "Anonymous Sufferer";
 
@@ -869,7 +869,51 @@ function render() {
 
 /* ---------- leaderboard ---------- */
 
-let lastEntryId = null;
+let lastEntryId = null;   // device-board id of this run's entry
+let lastGlobalId = null;  // server id of this run's entry
+
+// Global leaderboard backend (Supabase). Leave url/key blank to stay device-only —
+// everything falls back to the localStorage board automatically.
+const BOARD_API = {
+  url: "",
+  key: "",
+};
+const boardApiReady = () => Boolean(BOARD_API.url && BOARD_API.key);
+
+async function boardFetch(path, opts = {}) {
+  const res = await fetch(`${BOARD_API.url}/rest/v1/${path}`, {
+    ...opts,
+    headers: {
+      apikey: BOARD_API.key,
+      Authorization: `Bearer ${BOARD_API.key}`,
+      "Content-Type": "application/json",
+      ...(opts.headers || {}),
+    },
+  });
+  if (!res.ok) throw new Error(`board api ${res.status}`);
+  return res;
+}
+
+async function submitGlobal(entry) {
+  const res = await boardFetch("oas_scores", {
+    method: "POST",
+    headers: { Prefer: "return=representation" },
+    body: JSON.stringify({
+      name: entry.name,
+      score: entry.score,
+      combo: entry.combo,
+      archetype: entry.archetype,
+    }),
+  });
+  const [row] = await res.json();
+  lastGlobalId = row.id;
+  // worldwide rank = how many outscored you, plus one
+  const count = await boardFetch(`oas_scores?score=gt.${entry.score}&select=id&limit=1`, {
+    headers: { Prefer: "count=exact" },
+  });
+  const total = (count.headers.get("content-range") || "").split("/")[1];
+  return total ? parseInt(total, 10) + 1 : null;
+}
 
 function playerName() {
   return ($("#player-name").value.trim() || DEFAULT_NAME).slice(0, 18);
@@ -894,14 +938,15 @@ function recordScore(entry) {
   return rank < 0 ? null : rank + 1; // fell off the bottom of a full board
 }
 
-function renderBoard() {
-  const board = loadBoard();
+function paintBoard(entries, highlightId, scope) {
   const list = $("#board-list");
   list.innerHTML = "";
-  $("#board-empty").hidden = board.length > 0;
-  board.forEach((e, i) => {
+  $("#board-empty").hidden = entries.length > 0;
+  $("#board-scope").textContent =
+    scope === "global" ? "Witnessed worldwide." : "Witnessed on this device only.";
+  entries.forEach((e, i) => {
     const li = document.createElement("li");
-    if (e.id === lastEntryId) li.className = "me";
+    if (highlightId && e.id === highlightId) li.className = "me";
     const rank = document.createElement("span");
     rank.className = "rank";
     rank.textContent = i + 1;
@@ -918,6 +963,20 @@ function renderBoard() {
     li.append(rank, who, pts);
     list.appendChild(li);
   });
+}
+
+async function renderBoard() {
+  if (boardApiReady()) {
+    $("#board-scope").textContent = "Summoning the wronged…";
+    try {
+      const res = await boardFetch(
+        `oas_scores?select=id,name,score,combo,archetype&order=score.desc,created_at.asc&limit=${BOARD_MAX}`
+      );
+      paintBoard(await res.json(), lastGlobalId, "global");
+      return;
+    } catch { /* backend unreachable: the device remembers */ }
+  }
+  paintBoard(loadBoard(), lastEntryId, "device");
 }
 
 /* ---------- game over & sharing ---------- */
@@ -964,22 +1023,37 @@ function endGame() {
   const shareBtn = $("#btn-share");
   shareBtn.textContent = "Share my vengeance";
 
-  const rank = recordScore({
+  const entry = {
     name: playerName(),
     score: game.score,
     combo: game.maxCombo,
     archetype: archetypeTitle(),
     at: new Date().toISOString(),
-  });
-  $("#over-rank").innerHTML = rank
-    ? `${playerName()} enters the Hall of Grievances at <b>#${rank}</b>.`
+  };
+  const localRank = recordScore(entry);
+  const localText = localRank
+    ? `${entry.name} enters the Hall of Grievances at <b>#${localRank}</b> on this device.`
     : "The Hall of Grievances demands a greater vengeance.";
+  const rankEl = $("#over-rank");
+  lastGlobalId = null;
+  if (boardApiReady()) {
+    rankEl.textContent = "Recording your vengeance for the world…";
+    submitGlobal(entry)
+      .then((rank) => {
+        rankEl.innerHTML = rank
+          ? `${entry.name} enters the Hall of Grievances at <b>#${rank}</b> worldwide.`
+          : `${entry.name} has been recorded in the Hall of Grievances.`;
+      })
+      .catch(() => { rankEl.innerHTML = localText; });
+  } else {
+    rankEl.innerHTML = localText;
+  }
 
   showScreen("over");
 }
 
 function shareText() {
-  return `I sliced ${game.totalSliced} foods that DARED to make my mouth itch. OAS Ninja score: ${game.score} 🔪 Max cross-reactivity combo: ${game.maxCombo}x. I have never felt so seen. 🍑🍒`;
+  return `I sliced ${game.totalSliced} foods that DARED to make my mouth itch. OAS Warrior score: ${game.score} 🔪 Max cross-reactivity combo: ${game.maxCombo}x. I have never felt so seen. 🍑🍒`;
 }
 
 async function share() {
