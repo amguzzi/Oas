@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>OAS NINJA</title>
+<meta name="description" content="They made your mouth itch. Now they answer for it." />
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔪</text></svg>" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+<!-- ===== TITLE SCREEN ===== -->
+<section id="screen-title" class="screen active">
+  <div class="title-wrap">
+    <div class="title-emoji" aria-hidden="true">🍑🔪🍒</div>
+    <h1 class="mega-title">OAS<br>NINJA</h1>
+    <p class="subtitle">They made your mouth itch.<br>Now they answer for it.</p>
+    <button id="btn-begin" class="btn-primary">Begin</button>
+    <p id="title-highscore" class="highscore-line" hidden></p>
+  </div>
+</section>
+
+<!-- ===== TRIGGER PICKER ===== -->
+<section id="screen-picker" class="screen">
+  <div class="picker-wrap">
+    <h2 class="picker-title">Name the ones<br>who wronged you.</h2>
+    <p class="picker-sub">Select every food that has ever dared to make your mouth itch.</p>
+    <div id="chip-grid" class="chip-grid" role="group" aria-label="Common OAS trigger foods"></div>
+
+    <div class="custom-add">
+      <input id="custom-name" type="text" maxlength="24" placeholder="Another betrayer? Name it." aria-label="Custom trigger food name" />
+      <input id="custom-emoji" type="text" maxlength="4" placeholder="🍽️" aria-label="Emoji for custom food" />
+      <button id="btn-add-custom" class="btn-small" type="button">Add</button>
+    </div>
+
+    <button id="btn-avenge" class="btn-primary" disabled>Avenge me</button>
+    <p class="picker-hint">Cooked versions never hurt you. They will appear. <strong>Do not strike the innocent.</strong></p>
+  </div>
+</section>
+
+<!-- ===== PLAY ===== -->
+<section id="screen-play" class="screen">
+  <canvas id="game-canvas"></canvas>
+  <div id="hud">
+    <div id="hud-score">0</div>
+    <div id="hud-lives" aria-label="Lives remaining"></div>
+  </div>
+  <div id="round-banner" hidden>They cannot hurt you if you strike first.</div>
+</section>
+
+<!-- ===== GAME OVER ===== -->
+<section id="screen-over" class="screen">
+  <div class="over-wrap">
+    <p class="over-kicker">THE RECKONING IS COMPLETE</p>
+    <h2 id="over-archetype" class="mega-title small"></h2>
+    <div class="over-score-block">
+      <div id="over-score" class="over-score">0</div>
+      <div class="over-score-label">points of pure validation</div>
+    </div>
+    <div id="over-stats" class="over-stats"></div>
+    <p id="over-tally" class="over-tally"></p>
+    <p class="over-eulogy">You did everything you could.<br>It was enough. You were enough.</p>
+    <p id="over-newbest" class="over-newbest" hidden>NEW HIGH SCORE. HISTORY WILL REMEMBER.</p>
+    <div class="over-buttons">
+      <button id="btn-share" class="btn-primary">Share my vengeance</button>
+      <button id="btn-again" class="btn-secondary">Avenge me again</button>
+      <button id="btn-repick" class="btn-secondary">New grievances</button>
+    </div>
+  </div>
+</section>
+
+<script src="game.js"></script>
+</body>
+</html>
