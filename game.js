@@ -52,7 +52,21 @@ const SAFE_MAP = {
 };
 const SAFE_FALLBACK = (label) => ({ label: "cooked " + label, emoji: "🍲" });
 
-const SLICE_LINES = ["SEEN.", "HEARD.", "AVENGED.", "You have been so brave."];
+const SLICE_LINES = [
+  "SEEN.",
+  "HEARD.",
+  "AVENGED.",
+  "WITNESSED.",
+  "VALIDATED.",
+  "You have been so brave.",
+  "Alone no more.",
+  "Stronger together.",
+  "Raw fruit is scary.",
+  "It was never just an itchy mouth.",
+  "The tingling ends tonight.",
+  "Cross-react with THIS.",
+  "Your suffering was real.",
+];
 const SAFE_HIT_LINES = ["That one never hurt you.", "The applesauce was innocent."];
 const MISS_LINE = "It got away with it. As they always do.";
 
